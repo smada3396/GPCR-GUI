@@ -9,7 +9,6 @@ import os
 
 def _resolve_data_dir() -> Path:
     """Resolve the directory that contains all receptor folders."""
-    # Allow an override via environment variable for flexibility in deployments
     env_path = os.getenv("GPCR_DATA_DIR")
     if env_path:
         candidate = Path(env_path).expanduser()
@@ -17,12 +16,22 @@ def _resolve_data_dir() -> Path:
             return candidate
 
     app_root = Path(__file__).resolve().parent
-    # Prefer a dedicated "GPCR Structures" directory if it exists
+
     preferred = app_root / "GPCR Structures"
     if preferred.exists():
         return preferred
 
-    # Fall back to the app root so receptor folders placed alongside the code are picked up
+    has_receptor_dirs = any(
+        path.is_dir() and len(path.name) == 4 and path.name[0].isdigit()
+        for path in app_root.iterdir()
+    )
+    if has_receptor_dirs:
+        return app_root
+
+    parent_preferred = app_root.parent / "GPCR Structures"
+    if parent_preferred.exists():
+        return parent_preferred
+
     return app_root
 
 
